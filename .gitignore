@@ -1,0 +1,64 @@
+# ==============================================================================
+# PsicolAgente IA — .gitignore
+# ==============================================================================
+
+# ── Segredos e chaves de API ──────────────────────────────────────────────────
+.env
+src/config.yaml
+
+# ── Banco de dados e armazenamento vetorial ───────────────────────────────────
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Ambiente virtual Python ───────────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Cache Python ──────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+.Python
+
+# ── Distribuição / build ──────────────────────────────────────────────────────
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+
+# ── Pytest / coverage ─────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+
+# ── IDEs e editores ───────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Streamlit ─────────────────────────────────────────────────────────────────
+.streamlit/secrets.toml
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Arquivos temporários ──────────────────────────────────────────────────────
+*.tmp
+*.bak
+tmp/
+temp/
