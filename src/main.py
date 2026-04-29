@@ -9,8 +9,22 @@ from dotenv import load_dotenv
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 # ── Credenciais ──────────────────────────────────────────────────────────────
+# 1) Arquivo .env local (desenvolvimento)
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+# 2) st.secrets (Streamlit Community Cloud) — injeta no os.environ se não existir
+_SECRET_KEYS = [
+    "OPENAI_API_KEY", "PINECONE_API_KEY", "GOOGLE_API_KEY",
+    "SEED_USER_PASSWORD", "SEED_ADMIN_PASSWORD",
+]
+try:
+    for _k in _SECRET_KEYS:
+        if _k in st.secrets and not os.environ.get(_k):
+            os.environ[_k] = st.secrets[_k]
+except Exception:
+    pass  # st.secrets não disponível (local sem secrets.toml)
+
+# 3) config.yaml como último fallback (apenas desenvolvimento)
 _config_path = Path(__file__).resolve().parent / "config.yaml"
 if _config_path.exists() and not os.environ.get("OPENAI_API_KEY"):
     with open(_config_path, "r") as _f:
