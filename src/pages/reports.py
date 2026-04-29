@@ -5,7 +5,7 @@ import datetime
 import streamlit as st
 from fpdf import FPDF
 from langchain_openai import ChatOpenAI
-from langchain.schema import SystemMessage, HumanMessage
+from langchain_core.messages import SystemMessage, HumanMessage
 
 from database.db import get_patients, get_connection, insert_report, get_reports
 
