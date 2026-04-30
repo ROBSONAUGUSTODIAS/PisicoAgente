@@ -171,6 +171,23 @@ def save_message(user_id, patient_id, role, content):
     conn.close()
 
 
+def clear_chat_history(user_id, patient_id=None):
+    conn = get_connection()
+    c = conn.cursor()
+    if patient_id:
+        c.execute(
+            "DELETE FROM chat_history WHERE user_id=? AND patient_id=?",
+            (user_id, patient_id),
+        )
+    else:
+        c.execute(
+            "DELETE FROM chat_history WHERE user_id=? AND patient_id IS NULL",
+            (user_id,),
+        )
+    conn.commit()
+    conn.close()
+
+
 def insert_document(filename, content, user_id):
     conn = get_connection()
     c = conn.cursor()

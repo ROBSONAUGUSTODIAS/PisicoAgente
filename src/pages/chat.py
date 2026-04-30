@@ -4,7 +4,7 @@ from openai import RateLimitError
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
-from database.db import get_patients, get_chat_history, save_message, get_connection
+from database.db import get_patients, get_chat_history, save_message, clear_chat_history, get_connection
 from rag.vectorstore import search
 
 
@@ -56,6 +56,7 @@ def chat_page() -> None:
             st.session_state.chat_messages = get_chat_history(user["id"], selected_patient_id)
 
         if st.button("🗑️ Limpar Conversa", use_container_width=True):
+            clear_chat_history(user["id"], selected_patient_id)
             st.session_state.chat_messages = []
             st.rerun()
 
@@ -118,25 +119,29 @@ def chat_page() -> None:
         messages.append(HumanMessage(content=prompt))
 
         # Gera resposta
-        with st.chat_message("assistant"):
-            with st.spinner("Consultando especialista..."):
-                try:
-                    llm = ChatOpenAI(model_name="gpt-3.5-turbo", temperature=0.7)
-                    response = llm.invoke(messages)
-                    answer = response.content
-                    st.markdown(answer)
-                except RateLimitError:
-                    answer = (
-                        "⚠️ O limite de tokens da API foi atingido no momento. "
-                        "Tente novamente em instantes."
-                    )
-                    st.warning(answer)
-                except Exception:
-                    answer = (
-                        "⚠️ Não foi possível gerar a resposta agora. "
-                        "Tente novamente em alguns instantes."
-                    )
-                    st.error(answer)
+        answer = None
+        error_msg = None
 
-        st.session_state.chat_messages.append({"role": "assistant", "content": answer})
-        save_message(user["id"], selected_patient_id, "assistant", answer)
+        with st.spinner("Consultando especialista..."):
+            try:
+                llm = ChatOpenAI(model_name="gpt-3.5-turbo", temperature=0.7)
+                response = llm.invoke(messages)
+                answer = response.content
+            except RateLimitError:
+                error_msg = (
+                    "⚠️ O limite de tokens da API foi atingido no momento. "
+                    "Tente novamente em instantes."
+                )
+            except Exception:
+                error_msg = (
+                    "⚠️ Não foi possível gerar a resposta agora. "
+                    "Tente novamente em alguns instantes."
+                )
+
+        if answer:
+            with st.chat_message("assistant"):
+                st.markdown(answer)
+            st.session_state.chat_messages.append({"role": "assistant", "content": answer})
+            save_message(user["id"], selected_patient_id, "assistant", answer)
+        elif error_msg:
+            st.warning(error_msg)
