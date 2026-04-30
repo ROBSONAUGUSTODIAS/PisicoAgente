@@ -8,6 +8,30 @@ from database.db import get_patients, get_chat_history, save_message, clear_chat
 from rag.vectorstore import search
 
 
+def _compact_repeated_messages(messages: list[dict]) -> list[dict]:
+    """Remove repetições consecutivas idênticas para evitar poluição visual do chat."""
+    compacted = []
+    last_key = None
+    for msg in messages:
+        role = (msg.get("role") or "").strip()
+        content = (msg.get("content") or "").strip()
+        key = (role, content)
+        if key == last_key:
+            continue
+        compacted.append({"role": role, "content": content})
+        last_key = key
+    return compacted
+
+
+def _is_duplicate_user_prompt(messages: list[dict], prompt: str) -> bool:
+    if not messages:
+        return False
+    last = messages[-1]
+    if last.get("role") != "user":
+        return False
+    return (last.get("content") or "").strip().lower() == prompt.strip().lower()
+
+
 def _patient_context(patient_id: int) -> str:
     if not patient_id:
         return ""
@@ -53,7 +77,8 @@ def chat_page() -> None:
         # Detecta troca de paciente → recarrega histórico
         if st.session_state.get("current_patient_id") != selected_patient_id:
             st.session_state.current_patient_id = selected_patient_id
-            st.session_state.chat_messages = get_chat_history(user["id"], selected_patient_id)
+            history = get_chat_history(user["id"], selected_patient_id)
+            st.session_state.chat_messages = _compact_repeated_messages(history)
 
         if st.button("🗑️ Limpar Conversa", use_container_width=True):
             clear_chat_history(user["id"], selected_patient_id)
@@ -65,7 +90,8 @@ def chat_page() -> None:
 
     # ── Inicializa histórico ─────────────────────────────────────────────────
     if "chat_messages" not in st.session_state:
-        st.session_state.chat_messages = get_chat_history(user["id"], selected_patient_id)
+        history = get_chat_history(user["id"], selected_patient_id)
+        st.session_state.chat_messages = _compact_repeated_messages(history)
         st.session_state.current_patient_id = selected_patient_id
 
     st.title("💬 Chat — Especialista em Psicologia Clínica")
@@ -79,6 +105,10 @@ def chat_page() -> None:
 
     # ── Input do usuário ─────────────────────────────────────────────────────
     if prompt := st.chat_input("Digite sua pergunta ou observação clínica..."):
+        if _is_duplicate_user_prompt(st.session_state.chat_messages, prompt):
+            st.info("Mensagem repetida detectada. Aguarde a resposta ou envie uma nova pergunta.")
+            return
+
         with st.chat_message("user"):
             st.markdown(prompt)
         st.session_state.chat_messages.append({"role": "user", "content": prompt})
