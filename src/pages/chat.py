@@ -1,5 +1,6 @@
 import os
 import streamlit as st
+from openai import RateLimitError
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
@@ -119,10 +120,23 @@ def chat_page() -> None:
         # Gera resposta
         with st.chat_message("assistant"):
             with st.spinner("Consultando especialista..."):
-                llm = ChatOpenAI(model_name="gpt-3.5-turbo", temperature=0.7)
-                response = llm.invoke(messages)
-                answer = response.content
-                st.markdown(answer)
+                try:
+                    llm = ChatOpenAI(model_name="gpt-3.5-turbo", temperature=0.7)
+                    response = llm.invoke(messages)
+                    answer = response.content
+                    st.markdown(answer)
+                except RateLimitError:
+                    answer = (
+                        "⚠️ O limite de tokens da API foi atingido no momento. "
+                        "Tente novamente em instantes."
+                    )
+                    st.warning(answer)
+                except Exception:
+                    answer = (
+                        "⚠️ Não foi possível gerar a resposta agora. "
+                        "Tente novamente em alguns instantes."
+                    )
+                    st.error(answer)
 
         st.session_state.chat_messages.append({"role": "assistant", "content": answer})
         save_message(user["id"], selected_patient_id, "assistant", answer)
