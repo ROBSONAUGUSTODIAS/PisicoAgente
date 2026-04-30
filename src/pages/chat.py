@@ -77,8 +77,12 @@ def chat_page() -> None:
         # Detecta troca de paciente → recarrega histórico
         if st.session_state.get("current_patient_id") != selected_patient_id:
             st.session_state.current_patient_id = selected_patient_id
+            st.session_state.chat_messages = []
+
+        if st.button("📜 Carregar Histórico", use_container_width=True):
             history = get_chat_history(user["id"], selected_patient_id)
             st.session_state.chat_messages = _compact_repeated_messages(history)
+            st.rerun()
 
         if st.button("🗑️ Limpar Conversa", use_container_width=True):
             clear_chat_history(user["id"], selected_patient_id)
@@ -90,8 +94,7 @@ def chat_page() -> None:
 
     # ── Inicializa histórico ─────────────────────────────────────────────────
     if "chat_messages" not in st.session_state:
-        history = get_chat_history(user["id"], selected_patient_id)
-        st.session_state.chat_messages = _compact_repeated_messages(history)
+        st.session_state.chat_messages = []
         st.session_state.current_patient_id = selected_patient_id
 
     st.title("💬 Chat — Especialista em Psicologia Clínica")
